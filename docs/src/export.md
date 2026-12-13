@@ -24,5 +24,5 @@ page = to_html(fig; interactive = true)       # + a small inline pan/zoom script
 Large regular heatmaps (more than 2500 cells) and `image` are embedded as raster images inside
 the vector formats, as other plotting libraries do; everything else is paths.
 
-Fonts are bundled (TeX Gyre Heros, DejaVu Sans for missing glyphs), so the output is the same on
+Fonts are bundled (Schibsted Grotesk, IBM Plex Mono for tick numbers, TeX Gyre Heros for glyphs they lack), so the output is the same on
 every machine and in containers without fonts.

@@ -183,7 +183,7 @@ end
 function _text_extent(labels, size, rotation = 0.0)
     w = h = 0.0
     for l in labels
-        tw, th = text_size(l, size)
+        tw, th = text_size(l, size, TICK_FONT)
         if rotation == 0
             w = max(w, tw)
             h = max(h, th)

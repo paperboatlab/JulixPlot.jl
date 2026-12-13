@@ -522,11 +522,37 @@ end
 
 @testset "relocatable: no path baked in at precompile" begin
     # the fonts are found where the package is loaded from (a depot mounted at another path loads the same cache)
-    @test isfile(joinpath(JulixPlot.font_dir(), JulixPlot.FONT_FILES[:regular]))
+    @test isfile(joinpath(JulixPlot.font_dir(), first(JulixPlot.FONT_FILES[:regular])))
     @test startswith(JulixPlot.font_dir(), pkgdir(JulixPlot))
     for f in readdir(joinpath(pkgdir(JulixPlot), "src"); join = true)
         @test !any(l -> occursin(r"^\s*const\b.*@__(DIR|FILE)__", l), eachline(f))
     end
+end
+
+@testset "Paperboat's faces: Schibsted Grotesk, IBM Plex Mono for ticks" begin
+    # FT_FaceRec begins num_faces, face_index, face_flags, style_flags, num_glyphs (FT_Long each), then family_name and
+    # style_name (char*); a Long is 4 bytes on Windows
+    names(f) = (o = cld(5 * sizeof(Clong), sizeof(Ptr{Cvoid})) * sizeof(Ptr{Cvoid});
+        p = Ptr{Ptr{UInt8}}(f.ft + o); (unsafe_string(unsafe_load(p, 1)), unsafe_string(unsafe_load(p, 2))))
+    @test names(JulixPlot.font_face(:regular)) == ("Schibsted Grotesk", "Regular")
+    @test names(JulixPlot.font_face(:bold)) == ("Schibsted Grotesk", "SemiBold")   # the kit's bold, 600
+    @test names(JulixPlot.font_face(:mono)) == ("IBM Plex Mono", "Regular")
+    @test JulixPlot.TICK_FONT === :mono
+    @test JulixPlot.text_size("1111", 14, :mono)[1] ≈ JulixPlot.text_size("0000", 14, :mono)[1]   # numbers line up
+    @test !(JulixPlot.text_size("1111", 14)[1] ≈ JulixPlot.text_size("0000", 14)[1])
+    for (file, _) in values(JulixPlot.FONT_FILES)
+        @test isfile(joinpath(JulixPlot.font_dir(), file))
+    end
+    @test !any(f -> occursin(r"dejavu"i, f), readdir(JulixPlot.font_dir()))
+    # what Schibsted Grotesk lacks (Greek) comes from the fallback, not as a missing glyph
+    reg, fb = JulixPlot.font_face(:regular), JulixPlot.font_face(:fallback)
+    @test !JulixPlot.has_glyph(reg, 'τ') && JulixPlot.has_glyph(fb, 'τ')
+    runs = JulixPlot.layout_text("J(K, τ)", 14, :bold).runs
+    @test [r.text for r in runs] == ["J(K, ", "τ", ")"] && runs[2].face === fb
+    fig = Figure(; size = (400, 300))
+    ax = Axis(fig[1, 1]; title = "J(K, τ)", xlabel = "t [s]")
+    lines!(ax, 1:10, (1:10) .^ 2)
+    @test startswith(String(render(fig; format = :svg)), "<?xml")
 end
 
 @testset "Aqua" begin

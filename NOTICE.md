@@ -9,8 +9,9 @@ small pieces, each marked in the source:
 | Default theme values (Wong palette, 14 pt text, 600 × 450, gaps, Axis/Axis3 defaults) | Makie.jl `theming.jl`, `makielayout/types.jl` | MIT, as above | `src/theme.jl`, `src/figure.jl` |
 | Wilkinson tick search (`optimize_ticks`) | PlotUtils.jl `ticks.jl` (from Gadfly.jl, Daniel C. Jones) | MIT, © 2016 Thomas Breloff and contributors | `src/ticks.jl` |
 | Colour map samples | ColorSchemes.jl | MIT; matplotlib maps CC0; cmocean maps MIT | `src/colors.jl` |
-| TeX Gyre Heros Makie (Regular, Bold) | Makie.jl assets (a renamed TeX Gyre Heros) | GUST Font License (LPPL 1.3c) | `assets/fonts/` |
-| DejaVu Sans (fallback glyphs) | DejaVu fonts | Bitstream Vera licence; DejaVu changes public domain | `assets/fonts/` |
+| Schibsted Grotesk (titles, labels, legends) | Schibsted Grotesk Project, as Paperboat's UI kit bundles it | SIL OFL 1.1 | `assets/fonts/` |
+| IBM Plex Mono (tick numbers) | IBM Plex, as Paperboat's UI kit bundles it | SIL OFL 1.1, Reserved Font Name "Plex" | `assets/fonts/` |
+| TeX Gyre Heros Makie (Regular: glyphs the two lack, Greek) | Makie.jl assets (a renamed TeX Gyre Heros) | GUST Font License (LPPL 1.3c) | `assets/fonts/` |
 
 The font licences are reproduced in `assets/fonts/LICENSES.md`.
 

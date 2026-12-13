@@ -690,7 +690,7 @@ function draw_block(ctx::Ctx, ax::Axis, r::Rect, st::AxisState)
         for (v, l) in zip(st.xticks, st.xlabels)
             X = px(t, v)
             inx(X) || continue
-            draw_text(ctx, l, X, yl + dir * a[:xticklabelpad]; size = a[:xticklabelsize], color = a[:xticklabelcolor],
+            draw_text(ctx, l, X, yl + dir * a[:xticklabelpad]; size = a[:xticklabelsize], font = TICK_FONT, color = a[:xticklabelcolor],
                 halign = rot == 0 ? :center : rot > 0 ? :right : :left, valign = top ? :bottom : (rot == 0 ? :top : :center), rotation = rot)
         end
         yl += dir * (a[:xticklabelpad] + _text_extent(st.xlabels, a[:xticklabelsize], rot)[2])
@@ -720,7 +720,7 @@ function draw_block(ctx::Ctx, ax::Axis, r::Rect, st::AxisState)
         for (v, l) in zip(st.yticks, st.ylabels)
             Y = py(t, v)
             iny(Y) || continue
-            draw_text(ctx, l, xl + sgn * a[:yticklabelpad], Y; size = a[:yticklabelsize], color = a[:yticklabelcolor],
+            draw_text(ctx, l, xl + sgn * a[:yticklabelpad], Y; size = a[:yticklabelsize], font = TICK_FONT, color = a[:yticklabelcolor],
                 halign = right ? :left : :right, valign = :center, rotation = Float64(a[:yticklabelrotation]))
         end
         xl += sgn * (a[:yticklabelpad] + _text_extent(st.ylabels, a[:yticklabelsize], Float64(a[:yticklabelrotation]))[1])
@@ -788,7 +788,7 @@ function draw_block(ctx::Ctx, cb::Colorbar, r::Rect, st::ColorbarState)
         for (v, l) in zip(st.ticks, st.labels)
             Y = r.y + r.h * (1 - frac(v))
             ts > 0 && draw_polyline(ctx, [xb, xb + s * ts], [Y, Y], to_color(a[:tickcolor]), a[:tickwidth], nothing)
-            a[:ticklabelsvisible] && draw_text(ctx, l, xb + s * (ts + a[:ticklabelpad]), Y; size = a[:ticklabelsize],
+            a[:ticklabelsvisible] && draw_text(ctx, l, xb + s * (ts + a[:ticklabelpad]), Y; size = a[:ticklabelsize], font = TICK_FONT,
                 color = a[:ticklabelcolor], halign = flip ? :left : :right, valign = :center)
         end
         if a[:labelvisible] && !is_empty_text(a[:label])
@@ -802,7 +802,7 @@ function draw_block(ctx::Ctx, cb::Colorbar, r::Rect, st::ColorbarState)
         for (v, l) in zip(st.ticks, st.labels)
             X = r.x + r.w * frac(v)
             ts > 0 && draw_polyline(ctx, [X, X], [yb, yb + s * ts], to_color(a[:tickcolor]), a[:tickwidth], nothing)
-            a[:ticklabelsvisible] && draw_text(ctx, l, X, yb + s * (ts + a[:ticklabelpad]); size = a[:ticklabelsize],
+            a[:ticklabelsvisible] && draw_text(ctx, l, X, yb + s * (ts + a[:ticklabelpad]); size = a[:ticklabelsize], font = TICK_FONT,
                 color = a[:ticklabelcolor], halign = :center, valign = flip ? :top : :bottom)
         end
         if a[:labelvisible] && !is_empty_text(a[:label])

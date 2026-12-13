@@ -1,18 +1,24 @@
 # Text: bundled fonts loaded through FreeType, per-glyph fallback, rich text (super/subscripts),
 # measuring and drawing. Output never depends on the system's fonts.
 #
-# TeX Gyre Heros Makie is Makie.jl's modified TeX Gyre Heros (GUST Font License); DejaVu Sans
-# (Bitstream Vera licence) covers what it lacks. See assets/fonts/LICENSES.md.
+# Paperboat's faces, the files the UI kit (paperboat-ui) bundles, decompressed from WOFF2 (this FreeType reads no
+# WOFF2): Schibsted Grotesk for titles, labels and legends (regular 400, bold its SemiBold 600, as the kit's bold),
+# IBM Plex Mono for tick numbers; both SIL OFL 1.1. TeX Gyre Heros Makie (GUST Font License) covers what they lack,
+# Greek above all (τ, σ, θ). See assets/fonts/LICENSES.md.
 
 # Found where the package is loaded from, never where it was precompiled: `@__DIR__` in a constant is baked into the
 # cache, and a depot mounted elsewhere (Paperboat's read-only lease of an example has it at /work/shared-deps, not
 # /work/deps) loads that cache with a path that isn't there, and every figure fails on its first text.
 font_dir() = normpath(joinpath(pkgdir(@__MODULE__), "assets", "fonts"))
+# a face: its file, and its named instance in a variable font (0: the file's own, else 1-based)
 const FONT_FILES = Dict(
-    :regular => "TeXGyreHerosMakie-Regular.otf",
-    :bold => "TeXGyreHerosMakie-Bold.otf",
-    :fallback => "DejaVuSans.ttf",
+    :regular => ("SchibstedGrotesk.ttf", 1),   # Regular
+    :bold => ("SchibstedGrotesk.ttf", 3),      # SemiBold
+    :mono => ("IBMPlexMono-Regular.ttf", 0),
+    :fallback => ("TeXGyreHerosMakie-Regular.otf", 0),
 )
+"""The face tick labels are drawn in: numbers line up in a monospaced face."""
+const TICK_FONT = :mono
 
 mutable struct FontFace
     name::Symbol
@@ -36,7 +42,7 @@ function reset_fonts!()
 end
 
 function font_face(name::Symbol)
-    name = name === :bold ? :bold : name === :fallback ? :fallback : :regular
+    name = haskey(FONT_FILES, name) ? name : :regular
     return lock(FONT_LOCK) do
         get!(FACES, name) do
             if FT_LIBRARY[] == C_NULL
@@ -45,10 +51,11 @@ function font_face(name::Symbol)
                 err == 0 || error("FreeType failed to start ($err)")
                 FT_LIBRARY[] = lib[]
             end
-            path = joinpath(font_dir(), FONT_FILES[name])
+            file, instance = FONT_FILES[name]
+            path = joinpath(font_dir(), file)
             face = Ref{Ptr{Cvoid}}(C_NULL)
             err = ccall((:FT_New_Face, libfreetype), Cint, (Ptr{Cvoid}, Cstring, Clong, Ref{Ptr{Cvoid}}),
-                FT_LIBRARY[], path, 0, face)
+                FT_LIBRARY[], path, Clong(instance) << 16, face)
             err == 0 || error("cannot load the font $path ($err)")
             cface = ccall((:cairo_ft_font_face_create_for_ft_face, Cairo.libcairo), Ptr{Cvoid},
                 (Ptr{Cvoid}, Cint), face[], 0)

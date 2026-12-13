@@ -396,9 +396,9 @@ function draw_block(ctx::Ctx, ax::Axis3, r::Rect, st::Axis3State)
             sp = P(q...)
             tsz > 0 && draw_polyline(ctx, [sp[1], sp[1] + dx * tsz], [sp[2], sp[2] + dy * tsz], to_color(a[Symbol(s, :tickcolor)]), a[Symbol(s, :tickwidth)], nothing)
             if a[Symbol(s, :ticklabelsvisible)]
-                draw_text(ctx, l, sp[1] + dx * (tsz + pad), sp[2] + dy * (tsz + pad); size = a[Symbol(s, :ticklabelsize)],
+                draw_text(ctx, l, sp[1] + dx * (tsz + pad), sp[2] + dy * (tsz + pad); size = a[Symbol(s, :ticklabelsize)], font = TICK_FONT,
                     color = a[Symbol(s, :ticklabelcolor)], halign = _halign(dx), valign = _valign(dy))
-                w, h = text_size(l, a[Symbol(s, :ticklabelsize)])
+                w, h = text_size(l, a[Symbol(s, :ticklabelsize)], TICK_FONT)
                 maxext = max(maxext, abs(dx) * w + abs(dy) * h)
             end
         end

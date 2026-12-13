@@ -4,7 +4,10 @@
 # TeX Gyre Heros Makie is Makie.jl's modified TeX Gyre Heros (GUST Font License); DejaVu Sans
 # (Bitstream Vera licence) covers what it lacks. See assets/fonts/LICENSES.md.
 
-const FONT_DIR = normpath(joinpath(@__DIR__, "..", "assets", "fonts"))
+# Found where the package is loaded from, never where it was precompiled: `@__DIR__` in a constant is baked into the
+# cache, and a depot mounted elsewhere (Paperboat's read-only lease of an example has it at /work/shared-deps, not
+# /work/deps) loads that cache with a path that isn't there, and every figure fails on its first text.
+font_dir() = normpath(joinpath(pkgdir(@__MODULE__), "assets", "fonts"))
 const FONT_FILES = Dict(
     :regular => "TeXGyreHerosMakie-Regular.otf",
     :bold => "TeXGyreHerosMakie-Bold.otf",
@@ -42,7 +45,7 @@ function font_face(name::Symbol)
                 err == 0 || error("FreeType failed to start ($err)")
                 FT_LIBRARY[] = lib[]
             end
-            path = joinpath(FONT_DIR, FONT_FILES[name])
+            path = joinpath(font_dir(), FONT_FILES[name])
             face = Ref{Ptr{Cvoid}}(C_NULL)
             err = ccall((:FT_New_Face, libfreetype), Cint, (Ptr{Cvoid}, Cstring, Clong, Ref{Ptr{Cvoid}}),
                 FT_LIBRARY[], path, 0, face)

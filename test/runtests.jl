@@ -520,6 +520,15 @@ end
     @test repr(m, lines(1:3, [1.0, NaN, 3.0])) isa Any   # a FigureAxisPlot shows itself too; NaN goes as null
 end
 
+@testset "relocatable: no path baked in at precompile" begin
+    # the fonts are found where the package is loaded from (a depot mounted at another path loads the same cache)
+    @test isfile(joinpath(JulixPlot.font_dir(), JulixPlot.FONT_FILES[:regular]))
+    @test startswith(JulixPlot.font_dir(), pkgdir(JulixPlot))
+    for f in readdir(joinpath(pkgdir(JulixPlot), "src"); join = true)
+        @test !any(l -> occursin(r"^\s*const\b.*@__(DIR|FILE)__", l), eachline(f))
+    end
+end
+
 @testset "Aqua" begin
     Aqua.test_all(JulixPlot; ambiguities = (recursive = false,), persistent_tasks = false)
 end

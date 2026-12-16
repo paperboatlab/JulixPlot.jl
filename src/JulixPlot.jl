@@ -25,6 +25,11 @@ module JulixPlot
 import Cairo
 using Colors: Colors, Colorant, RGB, RGBA, @colorant_str, alpha, red, green, blue
 using FreeType2_jll: libfreetype
+# `save` and `rotate!` are FileIO's and LinearAlgebra's functions, which JulixPlot adds methods to (for a figure, a
+# snapshot, an `Axis3`) instead of making names of its own: with Images (which exports FileIO's `save`) or LinearAlgebra
+# loaded beside it, `save` and `rotate!` are one function, not two names Julia refuses (julix#13)
+import FileIO: save
+import LinearAlgebra: rotate!
 using Printf: @sprintf
 using SHA: sha256
 using Base64: Base64, base64encode

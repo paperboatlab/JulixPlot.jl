@@ -1,6 +1,7 @@
 using Test
 using JulixPlot
 using Aqua
+using FileIO, LinearAlgebra
 
 const S = JulixPlot
 
@@ -559,4 +560,19 @@ end
     Aqua.test_all(JulixPlot; ambiguities = (recursive = false,), persistent_tasks = false)
 end
 
+end
+
+@testset "names shared with FileIO and LinearAlgebra (julix#13)" begin
+    # one function each: `using JulixPlot, Images` (Images exports FileIO's save) or `using JulixPlot, LinearAlgebra`
+    # leaves `save` and `rotate!` usable unqualified, in either order
+    @test JulixPlot.save === FileIO.save
+    @test JulixPlot.rotate! === LinearAlgebra.rotate!
+    for order in ("using JulixPlot, FileIO, LinearAlgebra", "using FileIO, LinearAlgebra, JulixPlot")
+        m = Module()
+        Core.eval(m, Meta.parseall(order))
+        path = joinpath(mktempdir(), "f.svg")
+        Core.eval(m, :(let fig = Figure(); lines!(Axis(fig[1, 1]), 1:3, 1:3); save($path, fig); end))
+        @test isfile(path)
+        @test Core.eval(m, :(let ax = Axis3(Figure()[1, 1]); rotate!(ax, 0.1, 0.1); ax; end)) isa JulixPlot.Axis3
+    end
 end

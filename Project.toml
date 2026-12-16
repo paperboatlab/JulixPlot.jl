@@ -1,7 +1,7 @@
 name = "JulixPlot"
 uuid = "a0581f93-fa5f-40d4-84b8-c56ea884187e"
 authors = ["PaperboatLab"]
-version = "0.2.1"
+version = "0.2.2"
 
 [deps]
 Base64 = "2a0f44e3-6c83-55bd-87e4-b1978d98bd5f"

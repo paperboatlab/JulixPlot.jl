@@ -1,3 +1,6 @@
+> [!NOTE]
+> Versions before 1.0.0 are pre-release software and may change.
+
 # SqueroPlot.jl
 
 2D and 3D figure generation for Julia in the [Paperboat](https://github.com/paperboatlab/paperboat)

@@ -1,4 +1,7 @@
 Manifest.toml
 docs/build/
 examples/out/
+examples/*/out/
+# an example pins its environment
+!examples/*/Manifest.toml
 *.cov

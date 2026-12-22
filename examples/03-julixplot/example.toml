@@ -1,0 +1,16 @@
+# What `paperboat example check` runs: the script with Julia in the folder's own environment (Julix
+# has no headless run), and what it writes is compared with golden.json.
+kind = "julix"
+app = "julix"
+name = "03 JulixPlot"
+description = "JulixPlot figures: a fit with its residual and cost surface in 2D and 3D axes, saved as SVG"
+
+[[check]]
+requires = ["julia"]
+build = [["julia", "--project=.", "--startup-file=no", "-e", "import Pkg; Pkg.instantiate()"]]
+timeout = 1800
+run = ["julia", "--project=.", "--startup-file=no", "main.jl"]
+output = "toml"
+file = "out/results.toml"
+golden = "golden.json"
+atol = 1e-8

@@ -184,6 +184,25 @@ function _face!(prims, cam::Cam, ns, color, a)
     push!(prims, (depth, Poly3([p[1] for p in pts], [p[2] for p in pts], c, sw > 0 ? to_color(a[:strokecolor]) : c, sw)))
 end
 
+"""
+Which way the triangles of a closed surface face: 1 for outwards, -1 for inwards. 0 for a surface that isn't closed (each
+edge between two triangles that go through it in opposite ways), whose back can be seen. Corners in one place are one.
+"""
+function facing(corners, F)
+    place = Dict{NTuple{3, Float64}, Int}()
+    ids = [get!(place, n .+ 0.0, k) for (k, n) in enumerate(corners)]  # + 0.0: -0.0 is 0.0
+    ways = Dict{NTuple{2, Int}, Int}()
+    volume = 0.0
+    for f in axes(F, 1)
+        a, b, c = ids[F[f, 1]], ids[F[f, 2]], ids[F[f, 3]]
+        volume += _dot3(corners[a], _cross3(corners[b], corners[c]))
+        for (i, j) in ((a, b), (b, c), (c, a))
+            i == j || (ways[minmax(i, j)] = get(ways, minmax(i, j), 0) + (i < j ? 1 : -1))
+        end
+    end
+    return all(iszero, values(ways)) ? Int(sign(volume)) : 0
+end
+
 function _segments!(prims, cam::Cam, xs, ys, zs, color, lw, ls)
     for i in 1:(length(xs) - 1)
         n1, n2 = normal3(cam, xs[i], ys[i], zs[i]), normal3(cam, xs[i + 1], ys[i + 1], zs[i + 1])
@@ -223,10 +242,13 @@ function primitives3d(p::Plot{K}, cam::Cam) where {K}
         end
     elseif K === :mesh
         colors = mesh_vertex_colors(a, d)
-        for f in 1:size(d.F, 1)
-            ids = d.F[f, :]
-            ns = [normal3(cam, d.V[k, 1], d.V[k, 2], d.V[k, 3]) for k in ids]
-            c = mesh_face_color(a, colors, ids)
+        corners = [normal3(cam, d.V[k, 1], d.V[k, 2], d.V[k, 3]) for k in 1:size(d.V, 1)]
+        faces = [(ids = d.F[f, :]; (ids, mesh_face_color(a, colors, ids))) for f in 1:size(d.F, 1)]
+        # The far side of a closed body is never seen, and its long triangles would be painted over the near side
+        out = all(n -> inside3(cam, n), corners) && all(f -> alpha(f[2]) >= 1, faces) ? facing(corners, d.F) : 0
+        for (ids, c) in faces
+            ns = corners[ids]
+            out != 0 && out * _dot3(_cross3(_sub3(ns[2], ns[1]), _sub3(ns[3], ns[1])), cam.eye) <= 0 && continue
             _face!(prims, cam, ns, c, a)
         end
     elseif K === :wireframe

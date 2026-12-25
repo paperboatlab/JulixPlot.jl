@@ -339,6 +339,25 @@ end
     @test read(joinpath(dir, "tetra.png"), 8) == PNG_MAGIC
 end
 
+@testset "the far side of a closed mesh is not painted" begin
+    V, F = [t[k] for t in TETRA, k in 1:3], [f[k] for f in TETRA_FACES, k in 1:3]
+    function painted(F; axis = (;), kwargs...)
+        _, ax, p = mesh(V, F; axis, kwargs...)
+        cam = S.camera(ax, S.prepare3d(ax), S.Rect(0, 0, 400, 300), (20.0, 20.0, 20.0, 20.0))
+        return length(S.primitives3d(p, cam))
+    end
+    @test painted(F) == 2                    # its floor and its slope face away
+    @test painted(F[:, [1, 3, 2]]) == 2      # also when all its triangles face inwards
+    @test painted(F; axis = (; azimuth = 0.25π)) == 1
+    # where the far side can be seen all of it is painted
+    @test painted(F[2:4, :]) == 3            # open
+    @test painted([F[1:1, [1, 3, 2]]; F[2:4, :]]) == 4   # one triangle turned over
+    @test painted(F; alpha = 0.5) == 4
+    @test painted(F; color = [RGBAf(1, 0, 0, a) for a in (1, 1, 1, 0.5)]) == 4
+    # cut open by the axis: the three with a corner outside are left out, as before, and the fourth stays
+    @test painted(F; axis = (; limits = (0, 40, 0, 30, 0, 10))) == 1
+end
+
 @testset "export API" begin
     dir = mktempdir()
     fig = Figure()

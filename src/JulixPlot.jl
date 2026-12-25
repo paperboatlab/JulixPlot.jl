@@ -29,6 +29,9 @@ using FreeType2_jll: libfreetype
 # snapshot, an `Axis3`) instead of making names of its own: with Images (which exports FileIO's `save`) or LinearAlgebra
 # loaded beside it, `save` and `rotate!` are one function, not two names Julia refuses (julix#13)
 import FileIO: save
+# `load` is FileIO's too, given on so that `using JulixPlot; mesh(load("arm.stl"))` is a whole script. MeshIO reads the
+# file: a dependency that nothing here loads, because FileIO does at the first mesh, and `using JulixPlot` stays as fast.
+using FileIO: load
 import LinearAlgebra: rotate!
 using Printf: @sprintf
 using SHA: sha256
@@ -58,6 +61,9 @@ export zoom!, pan!, rotate!, axes_layout
 export Theme, set_theme!, update_theme!, with_theme, theme_default, theme_julix, theme_dark
 export RGBf, RGBAf, RGB, RGBA, @colorant_str, Reverse, available_colormaps
 export NoShading, FastShading, rich, superscript, subscript
+
+# Files: `mesh(load("arm.stl"))`
+export load
 
 # Output
 export save, render, to_html, snapshot, Snapshot, save_snapshot, snapshot_figure

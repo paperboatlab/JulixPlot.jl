@@ -308,9 +308,11 @@ end
     dir = mktempdir()
     file(name) = (path = joinpath(dir, name); write(path, MESH_FILES[name]); path)
     corners(p) = Set(Tuple(v) for v in eachrow(S.converted(p).V))
-    # `using FileIO, JulixPlot` is all a script has: `load` loads MeshIO itself, in the function that calls `mesh`
+    # `using JulixPlot` is all a script has: it doesn't load MeshIO, `load` does, in the function that calls `mesh`
     @test !any(id -> id.name in ("MeshIO", "GeometryBasics"), keys(Base.loaded_modules))
-    draw(path) = mesh(load(path))
+    script = Module()
+    Core.eval(script, :(using JulixPlot))
+    draw(path) = Core.eval(script, :(let draw(path) = mesh(load(path)); draw($path) end))
     for name in ("tetra.stl", "tetra.obj", "tetra.ply")
         fig, ax, p = draw(file(name))
         @test ax isa Axis3 && ax.aspect[] == :data
@@ -654,15 +656,17 @@ end
 end
 
 @testset "Aqua" begin
-    Aqua.test_all(JulixPlot; ambiguities = (recursive = false,), persistent_tasks = false)
+    # MeshIO: FileIO loads it, for a mesh
+    Aqua.test_all(JulixPlot; ambiguities = (recursive = false,), stale_deps = (ignore = [:MeshIO],), persistent_tasks = false)
 end
 
 end
 
 @testset "names shared with FileIO and LinearAlgebra (julix#13)" begin
     # one function each: `using JulixPlot, Images` (Images exports FileIO's save) or `using JulixPlot, LinearAlgebra`
-    # leaves `save` and `rotate!` usable unqualified, in either order
+    # leaves `save`, `load` and `rotate!` usable unqualified, in either order
     @test JulixPlot.save === FileIO.save
+    @test JulixPlot.load === FileIO.load
     @test JulixPlot.rotate! === LinearAlgebra.rotate!
     for order in ("using JulixPlot, FileIO, LinearAlgebra", "using FileIO, LinearAlgebra, JulixPlot")
         m = Module()

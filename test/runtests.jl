@@ -67,6 +67,35 @@ function check_formats(fig; title = nothing)
     return svg
 end
 
+# A tetrahedron of 40 × 30 × 20 in the forms people have such files in. Text, so that the files can be read here.
+const TETRA = [(0, 0, 0), (40, 0, 0), (0, 30, 0), (0, 0, 20)]
+const TETRA_FACES = [(1, 3, 2), (1, 2, 4), (1, 4, 3), (2, 3, 4)]
+const MESH_FILES = Dict(
+    "tetra.stl" => "solid tetra\n" * join("facet normal 0 0 0\nouter loop\n" *
+        join("vertex $(join(TETRA[k], ' '))\n" for k in f) * "endloop\nendfacet\n" for f in TETRA_FACES) * "endsolid tetra\n",
+    # named parts, which MeshIO gives as a mesh of another type
+    "tetra.obj" => join("v $(join(p, ' '))\n" for p in TETRA) * "o tetra\ng base\nf 1 3 2\ng sides\nf 1 2 4\nf 1 4 3\nf 2 3 4\n",
+    "tetra.ply" => "ply\nformat ascii 1.0\nelement vertex 4\nproperty float x\nproperty float y\nproperty float z\n" *
+        "element face 4\nproperty list uchar int vertex_indices\nend_header\n" *
+        join("$(join(p, ' '))\n" for p in TETRA) * join("3 $(join(f .- 1, ' '))\n" for f in TETRA_FACES),
+)
+
+"""The same as a binary PLY, with a colour at each corner."""
+function write_coloured_ply(path, colors)
+    open(path, "w") do io
+        print(io, "ply\nformat binary_little_endian 1.0\nelement vertex 4\n", ("property float $a\n" for a in "xyz")...,
+            ("property uchar $c\n" for c in ("red", "green", "blue"))...,
+            "element face 4\nproperty list uchar int vertex_indices\nend_header\n")
+        for (p, c) in zip(TETRA, colors)
+            write(io, htol.(Float32.(collect(p))), collect(UInt8, c))
+        end
+        for f in TETRA_FACES
+            write(io, 0x03, htol.(Int32.(collect(f .- 1))))
+        end
+    end
+    return path
+end
+
 # --- the model -------------------------------------------------------------------------------
 
 @testset "JulixPlot" begin
@@ -272,6 +301,42 @@ end
     ap = scatter(f[1, 2], 1:3, 1:3)
     @test ap.axis isa Axis
     @test S.kind(stem!(a, 1:3, 1:3)) == :stem
+end
+
+@testset "a mesh file" begin
+    dir = mktempdir()
+    file(name) = (path = joinpath(dir, name); write(path, MESH_FILES[name]); path)
+    corners(p) = Set(Tuple(v) for v in eachrow(S.converted(p).V))
+    # `using FileIO, JulixPlot` is all a script has: `load` loads MeshIO itself, in the function that calls `mesh`
+    @test !any(id -> id.name in ("MeshIO", "GeometryBasics"), keys(Base.loaded_modules))
+    draw(path) = mesh(load(path))
+    for name in ("tetra.stl", "tetra.obj", "tetra.ply")
+        fig, ax, p = draw(file(name))
+        @test ax isa Axis3 && ax.aspect[] == :data
+        @test size(S.converted(p).F) == (4, 3)
+        @test corners(p) == Set(TETRA)
+        @test p.color[] == S.WONG[1]
+        check_formats(fig)
+    end
+    m = load(file("tetra.obj"))
+    # what the call says goes first, and an axis that is there stays as it is
+    fig, ax, p = mesh(m; color = :red, axis = (; aspect = :equal, title = "Tetra"))
+    @test ax.aspect[] == :equal && ax.title[] == "Tetra" && p.color[] == :red
+    ax = Axis3(Figure()[1, 1])
+    @test corners(mesh!(ax, m)) == Set(TETRA) && ax.aspect[] == (1.0, 1.0, 2 / 3)
+    @test_throws ArgumentError mesh!(Axis(Figure()[1, 1]), m)
+    @test_throws "mesh takes a mesh as `load` gives it" mesh("tetra.stl")
+    # a file with colours keeps them, and the page gets them
+    red, green = RGBAf(1, 0, 0, 1), RGBAf(0, 1, 0, 1)
+    m = load(write_coloured_ply(joinpath(dir, "coloured.ply"), [(255, 0, 0), (255, 0, 0), (255, 0, 0), (0, 255, 0)]))
+    @test mesh(m).plot.color[] == [red, red, red, green]
+    @test mesh(m; colour = :blue).plot.color[] == :blue
+    # `save` is one function: a figure goes to a picture, a mesh to a mesh file
+    path = joinpath(dir, "again.stl")
+    save(path, m)
+    @test corners(mesh(load(path)).plot) == Set(TETRA)
+    save(joinpath(dir, "tetra.png"), mesh(m).figure)
+    @test read(joinpath(dir, "tetra.png"), 8) == PNG_MAGIC
 end
 
 @testset "export API" begin

@@ -153,7 +153,7 @@ const PLOT_DOCS = Dict(
     :series => "series(x, Y; labels, color) — one line per row of `Y` (Makie's layout); colours from the palette or a colormap name.",
     :multiline => "multiline(x, Y; labels, color) — one line per column of `Y`, the natural layout for sampled data.",
     :surface => "surface(x, y, z; colormap, colorrange, color, shading = FastShading | NoShading, strokewidth) — a 3D surface (needs an Axis3); `z[i, j]` is at `(x[i], y[j])`; `x`, `y` may be matrices.",
-    :mesh => "mesh(vertices, faces; color, colormap, shading) — triangles; `vertices` is n × 3 (or n × 2), `faces` m × 3; `color` one colour or one value per vertex.",
+    :mesh => "mesh(vertices, faces; color, colormap, shading) — triangles; `vertices` is n × 3 (or n × 2), `faces` m × 3; `color` one colour or one value per vertex. `mesh(load(\"arm.stl\"))` draws a mesh file in its true proportions.",
     :wireframe => "wireframe(x, y, z; color, linewidth) — the grid lines of a surface.",
 )
 

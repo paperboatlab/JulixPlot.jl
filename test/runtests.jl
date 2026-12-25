@@ -2,6 +2,7 @@ using Test
 using JulixPlot
 using Aqua
 using FileIO, LinearAlgebra
+using LaTeXStrings
 
 const S = JulixPlot
 
@@ -603,6 +604,18 @@ end
     @test length(JulixPlot.Base64.base64decode(b64)) == length(bytes)
     @test !occursin("NaN", s) && !occursin("Inf", s)
     @test repr(m, lines(1:3, [1.0, NaN, 3.0])) isa Any   # a FigureAxisPlot shows itself too; NaN goes as null
+end
+
+@testset "a scene says which of its text is TeX" begin
+    fig = Figure()
+    ax = Axis(fig[1, 1]; title = rich("10", superscript("-3"), " of x_dot"), xlabel = "T_ref [K]",
+              ylabel = L"\dot\theta", subtitle = rich("x_dot"; color = :red))
+    lines!(ax, 1:3; label = "x_dot")
+    axislegend(ax)
+    spec, _ = scene_spec(fig)
+    # by the string as sent; every other one is shown as written, as in Makie
+    @test spec["typeset"] == Dict("10^{-3} of x\\_dot" => "tex", raw"$\dot\theta$" => "latex")
+    @test isempty(scene_spec(Figure())[1]["typeset"])
 end
 
 @testset "relocatable: no path baked in at precompile" begin

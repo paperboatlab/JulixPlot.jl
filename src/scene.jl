@@ -47,21 +47,36 @@ function _scale_name(f)::String
     return "linear"
 end
 
+# A scene's text is shown as written, as in Makie, but for what `spec["typeset"]` names, by the string as sent: "latex"
+# an `L"…"` string (LaTeXStrings, known by its type's name: no dependency), "tex" rich text's ^{…} and _{…}. A viewer
+# that finds no "typeset" in a scene has it from an older JulixPlot.
+function _typeset!(s::String, how::String)
+    typeset = get(task_local_storage(), :julixplot_typeset, nothing)
+    typeset === nothing || (typeset[s] = how)
+    return s
+end
+
 function _tex_string(t)::String
     is_empty_text(t) && return ""
-    t isa RichText || return plaintext(t)
+    if !(t isa RichText)
+        s = plaintext(t)
+        return nameof(typeof(t)) === :LaTeXString ? _typeset!(s, "latex") : s
+    end
+    parts = filter(p -> !isempty(p.text), t.parts)
+    scripted = any(p -> abs(p.shift) > 0.1, parts)
     buf = IOBuffer()
-    for p in t.parts
-        isempty(p.text) && continue
+    for p in parts
         if p.shift > 0.1
             print(buf, "^{", p.text, "}")
         elseif p.shift < -0.1
             print(buf, "_{", p.text, "}")
         else
-            print(buf, p.text)
+            # beside a script the text is read as TeX: its own underscores stay underscores
+            print(buf, scripted ? replace(p.text, "_" => "\\_") : p.text)
         end
     end
-    return String(take!(buf))
+    s = String(take!(buf))
+    return scripted ? _typeset!(s, "tex") : s
 end
 
 const SUPERSCRIPTS = Dict(
@@ -904,7 +919,10 @@ function scene_spec(fig::Figure)
         end
     end
     io = IOBuffer()
-    layout = _layout_spec(fig.layout, states, axis_ids, link_ids, io, fig)
+    typeset = Dict{String, String}()
+    layout = task_local_storage(:julixplot_typeset, typeset) do
+        _layout_spec(fig.layout, states, axis_ids, link_ids, io, fig)
+    end
     spec = Dict{String, Any}(
         "id" => figure_id(fig),
         "title" => title(fig),
@@ -912,6 +930,7 @@ function scene_spec(fig::Figure)
         "height" => round(Int, fig.size[2]),
         "background" => _css_color(fig.backgroundcolor),
         "layout" => layout,
+        "typeset" => typeset,
     )
     return spec, take!(io)
 end

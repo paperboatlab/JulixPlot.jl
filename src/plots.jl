@@ -318,6 +318,27 @@ function convert_args(::Val{K}, args...) where {K}
     error("unknown plot kind $K")
 end
 
+"""
+A mesh in one object, such as what FileIO's `load` gives for an STL, OBJ or PLY file, as `(vertices, faces, colors)`:
+n × 3 and m × 3 matrices, and one colour per vertex or `nothing`. `nothing` for anything else. GeometryBasics' meshes
+are read in `ext/JulixPlotGeometryBasicsExt.jl`.
+"""
+mesh_parts(_) = nothing
+
+"""
+The arguments of a plot, with a mesh in one object taken apart, and what comes with that mesh: the axis keeps its true
+proportions, and its colours are its own, if it has any. What the call says goes before both.
+"""
+function own_args(K::Symbol, args)
+    none = (args, NamedTuple(), NamedTuple())
+    K === :mesh && length(args) == 1 || return none
+    # In the latest world: `load` may have loaded the package of this mesh, and the extension with it, a moment ago
+    # in the function that now calls `mesh`.
+    m = Base.invokelatest(mesh_parts, args[1])
+    m === nothing && return none
+    return (m.vertices, m.faces), (; aspect = :data), m.colors === nothing ? NamedTuple() : (; color = m.colors)
+end
+
 function mesh_args(args...)
     if length(args) == 2
         V, F = args
@@ -328,7 +349,7 @@ function mesh_args(args...)
         F = args[4]
         Fm = F isa AbstractMatrix ? Int[Int(f) for f in F] : Int[Int(f[j]) for f in F, j in 1:3]
     else
-        throw(ArgumentError("mesh takes (vertices, faces) or (x, y, z, faces)"))
+        throw(ArgumentError("mesh takes a mesh as `load` gives it, (vertices, faces) or (x, y, z, faces)"))
     end
     size(Vm, 2) in (2, 3) || throw(ArgumentError("mesh vertices are n × 2 or n × 3"))
     size(Fm, 2) == 3 || throw(ArgumentError("mesh faces are m × 3 (triangles)"))
@@ -360,11 +381,12 @@ end
 
 function plot!(ax::AbstractAxis, K::Symbol, args...; kwargs...)
     fig = ax.figure
+    args, _, own = own_args(K, args)
     attrs = plot_defaults(K, fig.theme)
     for (k, v) in theme_section(fig.theme, SECTION[K])
         haskey(attrs, k) && (attrs[k] = v)
     end
-    for (k, v) in pairs(kwargs)
+    for (k, v) in pairs((; own..., kwargs...))
         k = get(PLOT_ALIASES, k, k)
         haskey(attrs, k) || throw(ArgumentError("$K has no attribute :$k. Valid: $(join(sort!(string.(collect(keys(attrs)))), ", "))"))
         attrs[k] = v
@@ -413,10 +435,11 @@ function _axis_at(gp::GridPosition)
 end
 
 function _new_axisplot(gp::GridPosition, K::Symbol, args, axis, kwargs)
+    args, own_axis, own = own_args(K, args)
     data = convert_args(Val(K), args...)
     AxisType = is3d(K, data) && !(K === :mesh && data.flat) ? Axis3 : Axis
-    ax = AxisType(gp; axis...)
-    return AxisPlot(ax, plot!(ax, K, args...; kwargs...))
+    ax = AxisType(gp; own_axis..., axis...)
+    return AxisPlot(ax, plot!(ax, K, args...; own..., kwargs...))
 end
 
 function _new_figure(K::Symbol, args, figure, axis, kwargs)

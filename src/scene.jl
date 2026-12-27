@@ -139,10 +139,6 @@ function _pack_u8(io::IOBuffer, values::Vector{UInt8})
     return Dict{String, Any}("buf" => true, "dtype" => "u8", "offset" => off, "length" => length(values))
 end
 
-function _finite_mask(vals)
-    return [isfinite(v) ? Float64(v) : nothing for v in vals]
-end
-
 function _colors_spec(c, n::Int, a::Dict{Symbol, Any})
     resolved = resolve_colors(c, n, a)
     if resolved isa AbstractVector

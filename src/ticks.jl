@@ -130,8 +130,6 @@ const MINUS = '−'
 
 _unminus(s::String) = replace(s, '-' => MINUS)
 
-const SUPERSCRIPT_DIGITS = Dict(zip("0123456789-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻"))
-
 function _plain(v::Float64, digits::Int)
     s = @sprintf("%.*f", digits, v)
     s = startswith(s, "-") && all(c -> c in "0.-", s) ? s[2:end] : s  # no "-0.0"

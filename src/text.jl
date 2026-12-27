@@ -192,7 +192,6 @@ function layout_text(text, size::Real, font::Symbol = :regular)
 end
 
 text_size(text, size, font = :regular) = (l = layout_text(text, size, font); (l.width, l.ascent + l.descent))
-text_height(size) = size * 1.0
 
 const HALIGN = Dict(:left => 0.0, :center => 0.5, :right => 1.0)
 

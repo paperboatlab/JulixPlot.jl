@@ -241,8 +241,6 @@ function block_attributes(fig::Figure, section::Symbol, defaults::Dict{Symbol, A
     return attrs
 end
 
-const BLOCK_FIELDS = Dict{DataType, Tuple}()
-
 function Base.getproperty(b::Block, s::Symbol)
     hasfield(typeof(b), s) && return getfield(b, s)
     d = getfield(b, :attrs)
